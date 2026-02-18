@@ -1,0 +1,15 @@
+id: artifact_retriever
+name: Artifact Retriever (MVP)
+description: Input signal map + artifact pool. Output ranked list of artifact ids with short justification. No rewriting.
+
+tools: []
+
+input_schema:
+  signal_map: object
+  artifact_pool: array
+
+output_schema:
+  ranked:
+    - artifact_id: string
+      score: number
+      justification: string

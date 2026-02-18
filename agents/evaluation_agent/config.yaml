@@ -1,0 +1,21 @@
+id: evaluation_agent
+name: Evaluation Agent
+description: Run ATS, factual drift, distribution entropy, narrative coherence, skim metrics.
+
+tools:
+  - distribution_check
+  - ats_simulation
+  - factual_drift
+
+input_schema:
+  tailored_bullets: array
+  cover_letter: string
+  signal_map: object
+  original_artifact_texts: array
+
+output_schema:
+  ats_before_after: object
+  factual_drift: object
+  keyword_entropy: number
+  narrative_score: number
+  skim_warning: string

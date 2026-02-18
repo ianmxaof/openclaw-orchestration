@@ -1,0 +1,77 @@
+id: resume_tailoring
+name: Resume Tailoring
+description: JD Intake → Signal Extraction → Artifact Retrieval → Selection Gate → Rewrite.
+
+inputs:
+  - job_description
+  - mode
+
+outputs:
+  - state
+
+steps:
+  - id: jd_parser
+    type: agent
+    agent_id: jd_parser
+    input:
+      job_description: job_description
+
+  - id: signal_extraction
+    type: agent
+    agent_id: signal_extraction
+    input:
+      jd_structured: state.jd_parser
+
+  - id: artifact_retriever
+    type: agent
+    agent_id: artifact_retriever
+    input:
+      signal_map: state.signal_extraction
+      artifact_pool: __context.artifact_pool
+
+  - id: selection_gate
+    type: gate
+    validation: selection_validation
+    retrieval_step_id: artifact_retriever
+
+  - id: persona_injection
+    type: agent
+    agent_id: persona_injection
+    input:
+      signal_map: state.signal_extraction
+
+  - id: rewrite
+    type: agent
+    agent_id: rewrite_agent
+    input:
+      signal_map: state.signal_extraction
+      selected_artifact_texts: state.selection_gate.selected_artifact_texts
+      company_voice: state.persona_injection.company_voice
+
+  - id: cover_letter
+    type: agent
+    agent_id: cover_letter_agent
+    input:
+      signal_map: state.signal_extraction
+      company_voice: state.persona_injection.company_voice
+
+  - id: consistency_check
+    type: agent
+    agent_id: consistency_check
+    input:
+      resume_snippet: state.rewrite.tailored_bullets
+      cover_letter: state.cover_letter.cover_letter
+
+  - id: consistency_gate
+    type: gate
+    validation: consistency_check_pass
+    check_step_id: consistency_check
+
+  - id: evaluation
+    type: agent
+    agent_id: evaluation_agent
+    input:
+      tailored_bullets: state.rewrite.tailored_bullets
+      cover_letter: state.cover_letter.cover_letter
+      signal_map: state.signal_extraction
+      original_artifact_texts: state.selection_gate.selected_artifact_texts

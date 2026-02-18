@@ -1,0 +1,12 @@
+id: cover_letter_agent
+name: Cover Letter Agent
+description: Input signal map + optional company voice. Output cover letter. No raw JD in context.
+
+tools: []
+
+input_schema:
+  signal_map: object
+  company_voice: string
+
+output_schema:
+  cover_letter: string

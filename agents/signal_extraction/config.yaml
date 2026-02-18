@@ -1,0 +1,17 @@
+id: signal_extraction
+name: Signal Extraction
+description: Input structured JD. Output signal map: hard requirement | soft preference | cultural signal | noise.
+
+tools: []
+
+input_schema:
+  jd_structured: object
+
+output_schema:
+  signals:
+    - type: string
+      text: string
+      weight: number
+  team_culture: string
+  seniority_tells: array
+  implicit_gaps: array

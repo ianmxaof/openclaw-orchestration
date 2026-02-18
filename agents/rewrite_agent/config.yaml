@@ -1,0 +1,12 @@
+id: rewrite_agent
+name: Rewrite Agent (MVP)
+description: Input signal map + selected artifact texts only (no raw JD). Output tailored bullets. One pass.
+
+tools: []
+
+input_schema:
+  signal_map: object
+  selected_artifact_texts: array  # verbatim text per artifact
+
+output_schema:
+  tailored_bullets: array  # of strings

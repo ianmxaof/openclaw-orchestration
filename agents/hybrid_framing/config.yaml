@@ -1,0 +1,13 @@
+id: hybrid_framing
+name: Hybrid Narrative Framing
+description: Detect hybrid background and produce a unifying narrative (e.g. reliable systems across hardware and software).
+
+tools: []
+
+input_schema:
+  signal_map: object
+  artifact_tags: array
+
+output_schema:
+  unifying_narrative: string
+  suggested_summary: string

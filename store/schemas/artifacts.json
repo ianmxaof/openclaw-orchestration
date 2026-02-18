@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ResumeExperienceArtifact",
+  "description": "One experience entry (role/company) with bullets and skills",
+  "type": "object",
+  "required": ["id", "role", "company", "bullets"],
+  "properties": {
+    "id": { "type": "string", "description": "Unique artifact id" },
+    "role": { "type": "string", "description": "Job title / role" },
+    "company": { "type": "string", "description": "Company or org name" },
+    "dates": { "type": "string", "description": "Date range, e.g. 2020 – Present" },
+    "bullets": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Achievement bullets"
+    },
+    "skills": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Explicit skills for this role"
+    },
+    "section": {
+      "type": "string",
+      "enum": ["summary", "skills", "experience"],
+      "description": "Resume section for keyword distribution"
+    },
+    "cluster_id": { "type": "string", "description": "Optional graph cluster" },
+    "semantic_edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "target_artifact_id": { "type": "string" },
+          "relationship_label": { "type": "string" }
+        }
+      },
+      "description": "Graph edges for narrative traversal"
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "e.g. ops, dev, hybrid for profile locks"
+    }
+  }
+}

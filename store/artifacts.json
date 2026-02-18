@@ -1,0 +1,45 @@
+[
+  {
+    "id": "art-1",
+    "role": "Senior Software Engineer",
+    "company": "TechCorp",
+    "dates": "2021 – Present",
+    "section": "experience",
+    "tags": ["dev"],
+    "bullets": [
+      "Led migration of legacy monolith to microservices; reduced deploy time by 60%",
+      "Designed and implemented real-time event pipeline processing 10k events/sec",
+      "Mentored 3 junior engineers and established code review guidelines"
+    ],
+    "skills": ["Python", "Kafka", "AWS", "Kubernetes"],
+    "semantic_edges": [{"target_artifact_id": "art-2", "relationship_label": "related_infra"}]
+  },
+  {
+    "id": "art-2",
+    "role": "DevOps Engineer",
+    "company": "CloudOps Inc",
+    "dates": "2019 – 2021",
+    "section": "experience",
+    "tags": ["ops"],
+    "bullets": [
+      "Built CI/CD pipelines with Jenkins and GitLab; cut release cycle from 2 weeks to 3 days",
+      "Managed Kubernetes clusters across 3 regions; achieved 99.9% uptime",
+      "Implemented monitoring with Prometheus and Grafana; reduced MTTR by 40%"
+    ],
+    "skills": ["Kubernetes", "Terraform", "Python", "Prometheus"],
+    "semantic_edges": [{"target_artifact_id": "art-1", "relationship_label": "related_infra"}]
+  },
+  {
+    "id": "art-3",
+    "role": "Full Stack Developer",
+    "company": "StartupXYZ",
+    "dates": "2017 – 2019",
+    "section": "experience",
+    "tags": ["dev"],
+    "bullets": [
+      "Developed customer-facing React app and Node.js APIs; increased signups by 25%",
+      "Set up cloud infrastructure on AWS; reduced monthly spend with reserved instances"
+    ],
+    "skills": ["JavaScript", "React", "Node.js", "AWS"]
+  }
+]

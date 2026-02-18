@@ -1,0 +1,13 @@
+id: hiring_manager_pass
+name: Hiring Manager Pass
+description: Optional second pass: optimize for human readability (story arc, impact specificity, seniority cues).
+
+tools: []
+
+input_schema:
+  tailored_bullets: array
+  signal_map: object
+
+output_schema:
+  human_optimized_bullets: array
+  notes: string

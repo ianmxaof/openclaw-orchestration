@@ -1,0 +1,12 @@
+id: persona_injection
+name: Persona / Company Voice
+description: Derive company voice (formal/informal, action verbs, specificity) from signal map for rewrite style.
+
+tools: []
+
+input_schema:
+  signal_map: object
+
+output_schema:
+  company_voice: string
+  style_constraints: array

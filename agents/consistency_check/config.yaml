@@ -1,0 +1,14 @@
+id: consistency_check
+name: Consistency Validation
+description: Check resume and cover letter sound like the same person. Flag or pass.
+
+tools: []
+
+input_schema:
+  resume_snippet: string
+  cover_letter: string
+
+output_schema:
+  passed: boolean
+  score: number
+  notes: string

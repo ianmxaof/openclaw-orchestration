@@ -1,0 +1,12 @@
+id: jd_parser
+name: JD Intake / Parser
+description: Input raw JD text. Output structured blob (raw text, optional extracted sections). No classification.
+
+tools: []
+
+input_schema:
+  job_description: string
+
+output_schema:
+  raw_text: string
+  sections: object

@@ -1,0 +1,12 @@
+# Risk controls and config knobs (Phase 6)
+# Override via payload or env where supported.
+
+profile_locks:
+  # When mode=dev, cap fraction of selected artifacts that can be ops-tagged (0-1)
+  max_ops_pct: 0.4
+  # Modes that apply ops cap (default: dev only)
+  ops_cap_modes: [dev]
+
+# Audit: profile_lock logs dropped artifact ids and reason in step output _profile_lock_dropped
+# Consistency gate: resume + cover letter must pass consistency_check agent
+# Overfit mitigation: rewrite and cover_letter agents never receive raw JD, only signal map

@@ -1,0 +1,14 @@
+id: echo
+name: Echo Agent
+description: Stub agent that echoes input for pipeline validation.
+
+tools:
+  - echo
+
+input_schema:
+  job_description: string
+  mode: string
+
+output_schema:
+  echo: string
+  role: string
