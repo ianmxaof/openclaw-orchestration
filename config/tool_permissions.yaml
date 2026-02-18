@@ -1,0 +1,41 @@
+# Tool permission matrix. If agent_id not listed, no tools allowed.
+# Backward compatibility: existing agents get their declared tools.
+
+echo:
+  allowed_tools: [echo]
+
+jd_parser:
+  allowed_tools: []
+
+signal_extraction:
+  allowed_tools: []
+
+artifact_retriever:
+  allowed_tools: []
+
+artifact_retriever_v2:
+  allowed_tools: []
+
+persona_injection:
+  allowed_tools: []
+
+rewrite_agent:
+  allowed_tools: []
+
+cover_letter_agent:
+  allowed_tools: []
+
+consistency_check:
+  allowed_tools: []
+
+evaluation_agent:
+  allowed_tools: [distribution_check, ats_simulation, factual_drift]
+
+hiring_manager_pass:
+  allowed_tools: []
+
+hybrid_framing:
+  allowed_tools: []
+
+council_synthesizer:
+  allowed_tools: []

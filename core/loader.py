@@ -44,12 +44,21 @@ def load_agent_prompt(agents_dir: Path, agent_id: str) -> str:
     return ""
 
 
+def _resolve_default_llm_call() -> Callable[..., Any]:
+    """Use LLM_BACKEND if set (llm.get_llm_call), else stub."""
+    try:
+        from llm import get_llm_call
+        return get_llm_call()
+    except Exception:
+        return _default_llm_call
+
+
 class AgentLoader:
     """Loads agent definitions and runs a single step (context + LLM -> structured output)."""
 
     def __init__(self, agents_dir: Path | None = None, llm_call: Callable[..., Any] | None = None):
         self._agents_dir = agents_dir or DEFAULT_AGENTS_DIR
-        self._llm_call = llm_call or _default_llm_call
+        self._llm_call = llm_call or _resolve_default_llm_call()
 
     def get_config(self, agent_id: str) -> dict[str, Any]:
         return load_agent_config(self._agents_dir, agent_id)
@@ -71,10 +80,35 @@ class AgentLoader:
     ) -> dict[str, Any]:
         """
         Execute one agent step: build messages from prompt + context + step_input, call LLM, return output.
+        Identity/guardrails from config/ are injected into context at load time (optional; missing files are OK).
         """
         prompt = self.get_prompt(agent_id)
         config = self.get_config(agent_id)
         tools = self.get_tools(agent_id)
+
+        # Inject identity layer (centralized; no hardcoding in agents)
+        try:
+            from core.identity import build_system_context
+            context = {**context, "system_context": build_system_context(agent_id)}
+        except Exception:
+            pass
+
+        # Prompt injection shield: sanitize user-supplied text (e.g. JD) before LLM
+        prompt_security_flag = False
+        try:
+            from core.prompt_security import sanitize_user_input
+            raw_user_text = ""
+            if step_input:
+                raw_user_text = (step_input.get("job_description") or step_input.get("payload", {}).get("job_description") or "")
+            if isinstance(raw_user_text, str) and raw_user_text:
+                sanitized, prompt_security_flag = sanitize_user_input(raw_user_text)
+                if prompt_security_flag and step_input and "job_description" in step_input:
+                    step_input = {**step_input, "job_description": sanitized}
+                elif prompt_security_flag and step_input and "payload" in step_input:
+                    p = step_input["payload"] or {}
+                    step_input = {**step_input, "payload": {**p, "job_description": sanitized}}
+        except Exception:
+            pass
 
         # Build user message from context and step input
         user_parts = []
@@ -84,9 +118,17 @@ class AgentLoader:
             user_parts.append(f"Input: {_format_context(step_input)}")
         user_message = "\n\n".join(user_parts) if user_parts else "(no input)"
 
-        # Invoke tools if the agent declares them (stub: we just pass through to LLM)
+        # Invoke tools if the agent declares them; enforce tool permission matrix first
         tool_results = {}
+        try:
+            from core.tool_permissions import is_tool_allowed, ToolNotAllowedError
+        except ImportError:
+            is_tool_allowed = lambda a, t: True
+            class ToolNotAllowedError(Exception):
+                pass
         for tool_name in tools:
+            if not is_tool_allowed(agent_id, tool_name):
+                raise ToolNotAllowedError(agent_id, tool_name)
             tool_results[tool_name] = _invoke_tool_stub(tool_name, context, step_input)
 
         output = self._llm_call(
@@ -97,7 +139,10 @@ class AgentLoader:
             tool_results=tool_results,
             step_input=step_input or {},
         )
-        return {"agent_id": agent_id, "output": output, "tool_results": tool_results}
+        result = {"agent_id": agent_id, "output": output, "tool_results": tool_results}
+        if prompt_security_flag:
+            result["prompt_security_flag"] = True
+        return result
 
 
 def _format_context(obj: dict[str, Any]) -> str:
@@ -265,5 +310,13 @@ def _default_llm_call(
         return {
             "unifying_narrative": "Reliable systems across development and operations.",
             "suggested_summary": "Experienced in building and operating reliable systems end-to-end.",
+        }
+    # Council synthesizer (aggregator)
+    if agent_id == "council_synthesizer":
+        outputs = step_input.get("council_outputs") or []
+        return {
+            "decision": "proceed",
+            "summary": f"Synthesized {len(outputs)} council outputs.",
+            "scores": {o.get("agent_id", i): 1 for i, o in enumerate(outputs)},
         }
     return {"message": f"Agent {agent_id} processed the input.", "structured": {"received": True}}

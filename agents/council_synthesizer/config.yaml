@@ -1,0 +1,13 @@
+id: council_synthesizer
+name: Council Synthesizer
+description: Aggregates council member outputs into a final decision (JSON).
+
+tools: []
+
+input_schema:
+  council_outputs: array
+
+output_schema:
+  decision: string
+  summary: string
+  scores: object

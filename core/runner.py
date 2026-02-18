@@ -12,6 +12,7 @@ from .registry import ModuleRegistry, get_registry
 
 STEP_TYPE_AGENT = "agent"
 STEP_TYPE_GATE = "gate"
+STEP_TYPE_COUNCIL = "council"
 
 
 def run_workflow(
@@ -85,9 +86,36 @@ def run_workflow(
                 }
             steps_run.append({"step_id": step_id, "type": STEP_TYPE_AGENT, "result": result})
             state[step_id] = result.get("output")
+            if result.get("prompt_security_flag"):
+                state["_prompt_security_flag"] = True
             # Profile lock: cap ops-heavy artifacts when mode is developer
             if module_id == "resume_tailoring" and (agent_id or "").lower() == "artifact_retriever":
                 state[step_id] = _apply_profile_lock(state[step_id], payload)
+            context["state"] = state
+            context["steps_run"] = steps_run
+            continue
+
+        if step_type == STEP_TYPE_COUNCIL:
+            # Multi-agent council: run agents (sequential), then aggregator
+            council_agents = step_def.get("agents") or []
+            aggregator_id = step_def.get("aggregator")
+            if not council_agents or not aggregator_id:
+                return {"ok": False, "error": f"Council step {step_id} needs agents and aggregator", "steps_run": steps_run}
+            council_input = _step_input_from_payload(step_def, payload, state, steps_run, context)
+            council_outputs: list[dict[str, Any]] = []
+            for c_agent_id in council_agents:
+                try:
+                    c_result = loader.run_step(c_agent_id, context=context, step_input=council_input)
+                    council_outputs.append({"agent_id": c_agent_id, "output": c_result.get("output")})
+                except Exception as e:
+                    return {"ok": False, "error": str(e), "steps_run": steps_run, "failed_step": step_id}
+            agg_input = {**council_input, "council_outputs": council_outputs}
+            try:
+                agg_result = loader.run_step(aggregator_id, context=context, step_input=agg_input)
+            except Exception as e:
+                return {"ok": False, "error": str(e), "steps_run": steps_run, "failed_step": step_id}
+            state[step_id] = agg_result.get("output")
+            steps_run.append({"step_id": step_id, "type": STEP_TYPE_COUNCIL, "result": {"council_outputs": council_outputs, "aggregator_output": agg_result.get("output")}})
             context["state"] = state
             context["steps_run"] = steps_run
             continue

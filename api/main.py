@@ -20,13 +20,10 @@ if str(_REPO_ROOT) not in sys.path:
 
 from core.registry import get_registry
 from core.runner import run_workflow
+from store.run_memory import get_run as get_run_from_store, save_run as save_run_to_store, update_run_result as update_run_in_store
 
 
 app = FastAPI(title="OpenClaw Orchestration", version="0.1.0")
-
-
-# In-memory run store for resume (in production use DB)
-_run_store: dict[str, dict] = {}
 
 
 class InvokePayload(BaseModel):
@@ -68,7 +65,7 @@ def invoke_workflow(req: InvokeRequest):
     run_id = str(uuid.uuid4())
     result = run_workflow(req.module_id, payload, run_id=run_id)
     if result.get("ok") and "run_id" in result:
-        _run_store[run_id] = {"module_id": req.module_id, "payload": payload, "result": result}
+        save_run_to_store(run_id, req.module_id, payload, result)
     if not result.get("ok"):
         raise HTTPException(status_code=400, detail=result.get("error", "Workflow failed"))
     return result
@@ -77,7 +74,7 @@ def invoke_workflow(req: InvokeRequest):
 @app.post("/workflow/resume")
 def resume_workflow(req: ResumeRequest):
     """Resume a run after a gate (e.g. after human approval in Decide Inbox)."""
-    stored = _run_store.get(req.run_id)
+    stored = get_run_from_store(req.run_id)
     if not stored:
         raise HTTPException(status_code=404, detail="Run not found")
     payload = {**stored["payload"], "gate_overrides": {**req.gate_overrides}}
@@ -89,7 +86,7 @@ def resume_workflow(req: ResumeRequest):
     )
     if not result.get("ok"):
         raise HTTPException(status_code=400, detail=result.get("error", "Resume failed"))
-    _run_store[req.run_id]["result"] = result
+    update_run_in_store(req.run_id, result)
     return result
 
 
@@ -111,16 +108,17 @@ def run_resume_tailoring(
     result = run_workflow("resume_tailoring", payload, run_id=run_id)
     if not result.get("ok"):
         raise HTTPException(status_code=400, detail=result.get("error", "Run failed"))
-    _run_store[run_id] = {"module_id": "resume_tailoring", "payload": payload, "result": result}
+    save_run_to_store(run_id, "resume_tailoring", payload, result)
     return {"run_id": run_id, **result}
 
 
 @app.get("/runs/{run_id}")
 def get_run(run_id: str):
-    """Get stored run result (for dashboard)."""
-    if run_id not in _run_store:
+    """Get stored run result (for dashboard). Backed by persistent run_memory DB."""
+    stored = get_run_from_store(run_id)
+    if not stored:
         raise HTTPException(status_code=404, detail="Run not found")
-    return _run_store[run_id].get("result", {})
+    return stored.get("result", {})
 
 
 @app.get("/", response_class=HTMLResponse)

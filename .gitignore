@@ -42,3 +42,6 @@ _test_out.txt
 _err.txt
 *.log
 store/vector_index.json
+store/run_memory.db
+store/feedback.json
+store/outcomes.json

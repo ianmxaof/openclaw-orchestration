@@ -1,0 +1,14 @@
+# Example council workflow: recruiter + hiring_manager + risk_pass -> council_synthesizer
+id: council_example
+name: Council Example
+description: Optional council step type demo.
+
+steps:
+  - id: council_1
+    type: council
+    agents:
+      - hiring_manager_pass
+      - hybrid_framing
+    aggregator: council_synthesizer
+    input:
+      payload: payload
