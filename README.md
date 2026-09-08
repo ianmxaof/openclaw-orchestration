@@ -1,6 +1,17 @@
 # OpenClaw Orchestration
 
-Orchestration host with resume-tailoring module and swappable agents.
+A FastAPI host that runs YAML agent workflows with human gates. Swappable agents; includes a resume-tailoring module.
+
+## What this project provides
+
+- Workflow runner and module registry
+- Stateless tools plus one folder per agent
+- YAML modules (steps, gates, inputs/outputs)
+- HTTP API: health, list modules, invoke, resume after a gate
+
+## Who should use this
+
+Builders who want a small orchestration host instead of a full agent platform. Resume tailoring is one bundled workflow, not the whole product.
 
 ## Structure
 
@@ -11,11 +22,11 @@ Orchestration host with resume-tailoring module and swappable agents.
 - **store/** — Persistent data (artifacts, vector indexes)
 - **api/** — FastAPI app: health, list modules, invoke workflow, resume after gate
 
-## Run
+## Quick start
 
 ```bash
 pip install -e .
-uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn api.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 - **GET /health** — Health check
@@ -23,6 +34,10 @@ uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
 - **POST /workflow/invoke** — Start a run: `{"module_id": "resume_tailoring", "payload": {"job_description": "...", "mode": "dev"}}`
 - **POST /workflow/resume** — Resume after gate: `{"run_id": "...", "resume_after_gate": "selection_gate"}`
 - **POST /resume_tailoring/run** — Convenience: `job_description=` and `mode=dev`
+
+## Usage
+
+Bind to `127.0.0.1` for local work. Use `0.0.0.0` only when you intend to expose the API on a network you control.
 
 ## Phases
 
