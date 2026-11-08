@@ -10,6 +10,11 @@ from typing import Any, Callable
 _BACKEND = (os.environ.get("LLM_BACKEND") or "stub").strip().lower()
 
 
+def get_backend() -> str:
+    """Return current backend name for debugging."""
+    return _BACKEND
+
+
 def _stub_call(
     system_prompt: str,
     user_message: str,

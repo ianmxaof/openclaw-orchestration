@@ -8,20 +8,21 @@ import os
 from typing import Any
 
 OLLAMA_BASE = os.environ.get("OLLAMA_BASE", "http://localhost:11434")
+OLLAMA_TIMEOUT = int(os.environ.get("OLLAMA_TIMEOUT", "360"))  # seconds; 6 min for cold model load
 
 
 def llm_call(messages: list[dict[str, str]], model: str = "llama3", **kwargs: Any) -> str:
     """Call Ollama API. messages = [{"role": "system"|"user"|"assistant", "content": "..."}]. Returns assistant content."""
     try:
         import urllib.request
-        body = json.dumps({"model": model, "messages": messages, **kwargs}).encode("utf-8")
+        body = json.dumps({"model": model, "messages": messages, "stream": False, **kwargs}).encode("utf-8")
         req = urllib.request.Request(
             f"{OLLAMA_BASE.rstrip('/')}/api/chat",
             data=body,
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        with urllib.request.urlopen(req, timeout=OLLAMA_TIMEOUT) as resp:
             data = json.loads(resp.read().decode())
         return (data.get("message") or {}).get("content") or ""
     except Exception as e:

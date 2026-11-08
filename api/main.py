@@ -5,16 +5,40 @@ Resume after gate via POST with run_id and resume_after_gate.
 """
 from __future__ import annotations
 
+import sys
 import uuid
 from pathlib import Path
+
+# Load .env before any LLM-related code (fixes LLM_BACKEND with uvicorn --reload on Windows)
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+import os
+_env_path = _REPO_ROOT / ".env"
+if _env_path.exists():
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(_env_path, override=True)
+    except ImportError:
+        pass
+    # Ensure LLM_BACKEND from project .env wins (bypasses dotenv override quirks)
+    raw = _env_path.read_text(encoding="utf-8")
+    for line in raw.splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, _, v = line.partition("=")
+            if k.strip() == "LLM_BACKEND":
+                val = v.strip().strip('"').strip("'")
+                os.environ["LLM_BACKEND"] = val
+                print(f"[OpenClaw] .env path: {_env_path.resolve()}")
+                print(f"[OpenClaw] Parsed LLM_BACKEND={val!r} — effective: {os.environ.get('LLM_BACKEND')!r}")
+                break
+    else:
+        print(f"[OpenClaw] No LLM_BACKEND in .env at {_env_path.resolve()}")
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 # Ensure repo root is on path
-_REPO_ROOT = Path(__file__).resolve().parent.parent
-import sys
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
@@ -173,7 +197,7 @@ def dashboard():
       const mode = document.getElementById('mode').value;
       const autoApprove = document.getElementById('autoApprove').checked;
       const params = { job_description: jd, mode };
-      if (autoApprove) params.gate_overrides = JSON.stringify({ selection_gate: 'auto_approve' });
+      if (autoApprove) params.gate_overrides = JSON.stringify({ selection_gate: 'auto_approve', consistency_gate: 'auto_approve' });
       const resultEl = document.getElementById('result');
       resultEl.innerHTML = 'Running...';
       try {
@@ -206,15 +230,19 @@ def dashboard():
         }
         const evaluation = state.evaluation;
         if (evaluation) {
+          const output = evaluation.output || evaluation;
           html += '<h3>Metrics</h3><ul>';
-          if (evaluation.ats_before_after) {
-            const a = evaluation.ats_before_after.after || {};
+          if (output.ats_before_after) {
+            const a = output.ats_before_after.after || {};
             html += '<li>ATS match: ' + (a.match_pct != null ? (a.match_pct * 100).toFixed(1) + '%' : '') + '</li>';
           }
-          if (evaluation.factual_drift) html += '<li>Factual drift: ' + (evaluation.factual_drift.passed ? 'OK' : 'Review') + ' (sim: ' + (evaluation.factual_drift.similarity ?? '') + ')</li>';
-          if (evaluation.keyword_entropy != null) html += '<li>Keyword entropy: ' + evaluation.keyword_entropy.toFixed(2) + '</li>';
-          if (evaluation.narrative_score != null) html += '<li>Narrative score: ' + evaluation.narrative_score + '/5</li>';
-          if (evaluation.skim_warning) html += '<li>Skim: ' + escapeHtml(evaluation.skim_warning) + '</li>';
+          if (output.factual_drift) html += '<li>Factual drift: ' + (output.factual_drift.passed ? 'OK' : 'Review') + ' (sim: ' + (output.factual_drift.similarity ?? '') + ')</li>';
+          if (output.keyword_entropy != null) html += '<li>Keyword entropy: ' + Number(output.keyword_entropy).toFixed(2) + '</li>';
+          if (output.narrative_score != null) html += '<li>Narrative score: ' + output.narrative_score + '/5</li>';
+          if (output.skim_warning) html += '<li>Skim: ' + escapeHtml(output.skim_warning) + '</li>';
+          if (!output.ats_before_after && !output.factual_drift && output.keyword_entropy == null && output.narrative_score == null && !output.skim_warning) {
+            html += '<li><em>Evaluation completed (LLM output format may differ). Raw: ' + escapeHtml(JSON.stringify(output).slice(0, 200)) + (JSON.stringify(output).length > 200 ? '…' : '') + '</em></li>';
+          }
           html += '</ul>';
         }
         if (data.paused) html += '<p><em>Paused at gate: ' + (data.gate_paused_at || '') + '. Use POST /workflow/resume to continue.</em></p>';

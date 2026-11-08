@@ -1,6 +1,6 @@
 id: signal_extraction
 name: Signal Extraction
-description: Input structured JD. Output signal map: hard requirement | soft preference | cultural signal | noise.
+description: "Input structured JD. Output signal map: hard requirement | soft preference | cultural signal | noise."
 
 tools: []
 

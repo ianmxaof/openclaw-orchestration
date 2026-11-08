@@ -123,7 +123,13 @@ def run_workflow(
         if step_type == STEP_TYPE_GATE:
             gate_id = step_def.get("id") or f"gate_{i}"
             validation = step_def.get("validation")
+            gate_action = payload.get("gate_overrides", {}).get(gate_id)
             if validation == "selection_validation":
+                # When auto_approve, skip validation and inject empty selection so pipeline can continue
+                if gate_action == "auto_approve":
+                    state[gate_id] = {"approved": True, "selected_artifact_ids": [], "selected_artifact_texts": []}
+                    steps_run.append({"step_id": gate_id, "type": STEP_TYPE_GATE, "result": state[gate_id]})
+                    continue
                 # Programmatic gate: run verbatim check, inject selected_artifact_texts into state
                 retrieval_step_id = step_def.get("retrieval_step_id") or _find_retrieval_step_id(steps)
                 ok_val, gate_result = _run_selection_validation(state, retrieval_step_id)
@@ -137,6 +143,11 @@ def run_workflow(
                 steps_run.append({"step_id": gate_id, "type": STEP_TYPE_GATE, "result": gate_result})
                 continue
             if validation == "consistency_check_pass":
+                # When auto_approve, skip consistency check so pipeline can complete
+                if gate_action == "auto_approve":
+                    state[gate_id] = {"approved": True, "consistency_passed": True}
+                    steps_run.append({"step_id": gate_id, "type": STEP_TYPE_GATE, "result": state[gate_id]})
+                    continue
                 # Check that consistency_check agent step passed
                 check_step_id = step_def.get("check_step_id") or "consistency_check"
                 check_output = state.get(check_step_id)

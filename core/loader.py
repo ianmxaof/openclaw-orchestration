@@ -46,10 +46,21 @@ def load_agent_prompt(agents_dir: Path, agent_id: str) -> str:
 
 def _resolve_default_llm_call() -> Callable[..., Any]:
     """Use LLM_BACKEND if set (llm.get_llm_call), else stub."""
+    import os
     try:
         from llm import get_llm_call
-        return get_llm_call()
-    except Exception:
+        backend_env = os.environ.get("LLM_BACKEND", "(not set)")
+        fn = get_llm_call()
+        mod = getattr(fn, "__module__", "") or ""
+        if "ollama" in mod:
+            print(f"[OpenClaw] LLM: Ollama backend active (LLM_BACKEND={backend_env})")
+        elif "openai" in mod:
+            print(f"[OpenClaw] LLM: OpenAI backend active (LLM_BACKEND={backend_env})")
+        else:
+            print(f"[OpenClaw] LLM: STUB (LLM_BACKEND={backend_env}) — set LLM_BACKEND=ollama in same shell before uvicorn")
+        return fn
+    except Exception as e:
+        print(f"[OpenClaw] LLM: fallback to stub — {e}")
         return _default_llm_call
 
 
