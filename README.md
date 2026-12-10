@@ -54,3 +54,11 @@ Bind to `127.0.0.1` for local work. Use `0.0.0.0` only when you intend to expose
 - **Resume mode bleed:** Profile lock caps % of ops-tagged artifacts when mode=dev (`config/risk_controls.yaml`, payload `max_ops_pct`).
 - **Cover letter/resume mismatch:** Consistency gate runs after cover letter; run fails if check does not pass.
 - **Audit:** Dropped artifacts (profile lock) are logged in step output `_profile_lock_dropped`.
+
+## Status
+
+Personal project, built around my own job-application workflow. Not packaged or published to PyPI; APIs and workflow YAML may change without notice.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
